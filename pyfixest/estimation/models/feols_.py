@@ -45,6 +45,7 @@ from pyfixest.estimation.internals.fit_statistics import (
     linear_fit_statistics,
 )
 from pyfixest.estimation.internals.inference import (
+    DegreesOfFreedomCounts,
     NestableFixedEffects,
     SandwichVcovInputs,
     VcovInputs,
@@ -102,7 +103,6 @@ from pyfixest.utils.dev_utils import (
     _find_stack_level,
     _narwhals_to_pandas,
 )
-from pyfixest.utils.utils import DegreesOfFreedomCounts
 
 decomposition_type = Literal["gelbach"]
 prediction_type = Literal["response", "link"]
@@ -789,12 +789,10 @@ class Feols(ResultAccessorMixin, DeprecatedAttributes):
         return self
 
     def _dof_counts(self) -> DegreesOfFreedomCounts:
-        """Bundle the model counts that enter the small-sample correction.
+        """Bundle the model counts that enter get_ssc().
 
-        The cluster count and the nested fixed-effect counts depend on the
-        variance estimator, so `G` is a placeholder of 1 and the nested counts
-        are 0. Pass the result to `small_sample_correction`, which sets them,
-        not directly to `get_ssc`.
+        The group counts and the nested fixed-effect counts depend on the
+        variance estimator; `compute_variance_covariance` sets them.
         """
         return DegreesOfFreedomCounts(
             N=self.sample_info.n_obs,
@@ -802,7 +800,6 @@ class Feols(ResultAccessorMixin, DeprecatedAttributes):
             k_fe=self.fixef_counts.n_levels,
             n_fe=self.fixef_counts.n_fixef,
             k_slopes=self.fixef_counts.n_slope_coefficients,
-            G=1,
         )
 
     def _vcov_inputs(self) -> VcovInputs:
